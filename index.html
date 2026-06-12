@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>World Cup 2026 · 实时赛程比分</title>
+<style>
+  :root{
+    --pitch:#0a4d2c; --pitch-2:#0d6238;
+    --gold:#e7b500; --gold-soft:#f4d873;
+    --ink:#0c1410; --paper:#f5f3ec; --paper-2:#ffffff;
+    --muted:#6c7a70; --live:#ff3b30;
+    --turf-stripe:rgba(255,255,255,.035);
+    --card:#ffffff;
+    --shadow:0 1px 0 rgba(0,0,0,.04),0 5px 18px -12px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper);color:var(--ink);line-height:1.4;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+
+  header{position:relative;color:#fff;padding:20px 16px 16px;
+    padding-top:calc(20px + env(safe-area-inset-top));overflow:hidden;border-bottom:3px solid var(--gold);
+    background:repeating-linear-gradient(90deg,transparent 0 44px,var(--turf-stripe) 44px 88px),
+               linear-gradient(160deg,var(--pitch-2),var(--pitch))}
+  .crest{display:flex;align-items:center;gap:11px}
+  .ball{width:30px;height:30px;border-radius:50%;position:relative;flex:0 0 auto;
+    background:radial-gradient(circle at 35% 30%,#fff 0 45%,#dfe6e1 46% 100%);
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.3)}
+  .ball::before{content:"";position:absolute;inset:0;margin:auto;width:10px;height:10px;background:#10261a;
+    clip-path:polygon(50% 0,95% 35%,78% 90%,22% 90%,5% 35%)}
+  h1{font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.05}
+  h1 small{display:block;font-size:9.5px;font-weight:600;letter-spacing:1.5px;color:var(--gold-soft);text-transform:uppercase;margin-top:2px}
+  .meta{margin-top:12px;display:flex;gap:7px;flex-wrap:wrap;font-size:11.5px}
+  .pill{background:rgba(255,255,255,.12);padding:4px 9px;border-radius:999px}
+  .pill b{color:var(--gold-soft)}
+  .tz{font-size:10px;color:var(--gold-soft);margin-top:9px;opacity:.9}
+
+  nav{position:sticky;top:0;z-index:20;display:flex;background:var(--paper-2);
+    border-bottom:1px solid #e4e2d8;box-shadow:0 4px 14px -10px rgba(0,0,0,.4)}
+  nav button{flex:1;border:0;background:none;cursor:pointer;padding:13px 4px 11px;font-size:13.5px;
+    font-weight:700;color:var(--muted);position:relative;font-family:inherit}
+  nav button.active{color:var(--pitch)}
+  nav button.active::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;background:var(--gold);border-radius:3px 3px 0 0}
+
+  main{max-width:560px;margin:0 auto;padding:14px 12px 50px}
+
+  .bar{display:flex;justify-content:space-between;align-items:center;margin:0 2px 12px;font-size:11.5px;color:var(--muted)}
+  .refresh{display:inline-flex;align-items:center;gap:6px;background:var(--pitch);color:#fff;border:0;border-radius:999px;
+    padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+  .refresh:active{transform:scale(.95)}
+  .refresh.spin svg{animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  .filter-wrap{position:relative;margin:0 -12px 14px}
+  .filter{display:flex;gap:7px;overflow-x:auto;padding:2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .filter::-webkit-scrollbar{display:none}
+  .filter-wrap::after{content:"";position:absolute;top:0;right:0;width:24px;height:100%;
+    background:linear-gradient(90deg,transparent,var(--paper));pointer-events:none}
+  .chip{flex:0 0 auto;border:1px solid #d9d6c9;background:#fff;border-radius:999px;padding:7px 14px;
+    font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap}
+  .chip.on{background:var(--pitch);color:#fff;border-color:var(--pitch)}
+
+  .day-head{display:flex;align-items:baseline;gap:8px;margin:20px 2px 9px}
+  .day-head:first-child{margin-top:4px}
+  .day-head .d{font-size:14.5px;font-weight:800}
+  .day-head .w{font-size:11.5px;color:var(--muted)}
+  .day-head .line{flex:1;height:1px;background:#e0ddd1}
+
+  .match{background:var(--card);border-radius:13px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--shadow);position:relative;cursor:pointer}
+  .match .tag{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;color:var(--muted);margin-bottom:9px}
+  .tag .grp{background:#eef2ee;color:var(--pitch);font-weight:700;padding:2px 7px;border-radius:5px;flex:0 0 auto}
+  .tag .venue{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+  .row{display:grid;grid-template-columns:1fr 50px 1fr;align-items:center;gap:8px}
+  .side{display:flex;align-items:center;gap:9px;min-width:0}
+  .side.away{flex-direction:row-reverse;text-align:right}
+  .side img{width:28px;height:20px;object-fit:cover;border-radius:3px;flex:0 0 auto;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+  .side .nm{font-size:14px;font-weight:600;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .side.win .nm{font-weight:800}
+  .center{text-align:center}
+  .score{font-size:22px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .score .x{color:#c3c8c0;margin:0 2px;font-weight:600}
+  .time{font-size:14px;font-weight:800;color:var(--pitch);white-space:nowrap}
+  .stat{font-size:9.5px;margin-top:2px;font-weight:700;letter-spacing:.3px}
+  .stat.live{color:var(--live);display:inline-flex;align-items:center;gap:4px;justify-content:center}
+  .stat.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live);animation:blink 1s infinite}
+  .stat.fin,.stat.soon{color:var(--muted)}
+  @keyframes blink{50%{opacity:.25}}
+  .scorers{margin-top:10px;padding-top:9px;border-top:1px dashed #e6e3d8;font-size:11.5px;color:var(--muted);display:none;gap:5px;flex-direction:column}
+  .match.open .scorers{display:flex}
+  .scorers .r{display:flex;gap:6px;align-items:center}
+
+  .group-card{background:var(--card);border-radius:13px;box-shadow:var(--shadow);margin-bottom:13px;overflow:hidden}
+  .group-card h3{font-size:13px;background:var(--pitch);color:#fff;padding:9px 14px;letter-spacing:.5px;display:flex;justify-content:space-between}
+  .group-card h3 span{color:var(--gold-soft);font-weight:600}
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tscroll::-webkit-scrollbar{display:none}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:340px}
+  thead th{font-size:10.5px;color:var(--muted);font-weight:700;padding:8px 6px;text-align:center;border-bottom:1px solid #eee;white-space:nowrap}
+  thead th:first-child{text-align:left;padding-left:12px;position:sticky;left:0;background:#fff;z-index:1}
+  tbody td{padding:9px 6px;text-align:center;border-bottom:1px solid #f3f1e9;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tbody td.team{text-align:left;padding-left:10px;font-weight:600;position:sticky;left:0;background:#fff;z-index:1}
+  tbody td.team .tcell{display:flex;align-items:center;gap:8px}
+  tbody td.team img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.08);flex:0 0 auto}
+  tbody td.team .tname{overflow:hidden;text-overflow:ellipsis;max-width:120px}
+  tbody td.pts{font-weight:800;color:var(--pitch)}
+  tbody tr.qual td.team::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;background:var(--gold);border-radius:2px}
+  .pos{display:inline-block;width:18px;color:var(--muted);font-weight:700;flex:0 0 auto}
+  .legend{font-size:11px;color:var(--muted);margin:2px 4px 16px;display:flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;background:var(--gold);border-radius:2px;display:inline-block;flex:0 0 auto}
+
+  /* 淘汰赛树状图 */
+  .bracket-hint{font-size:11px;color:var(--muted);margin:2px 4px 14px}
+  .bscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 8px;scrollbar-width:none}
+  .bscroll::-webkit-scrollbar{display:none}
+  .bracket{display:flex;gap:14px;min-width:max-content;align-items:stretch}
+  .bcol{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:158px}
+  .bcol-title{font-size:11px;font-weight:800;color:var(--pitch);text-align:center;margin-bottom:2px;letter-spacing:.5px;position:sticky;top:0}
+  .bmatch{background:var(--card);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;border:1px solid #ececdf}
+  .bteam{display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:12px;font-weight:600}
+  .bteam+.bteam{border-top:1px solid #f0eee4}
+  .bteam img{width:20px;height:14px;object-fit:cover;border-radius:2px;flex:0 0 auto;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+  .bteam .bn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+  .bteam .bn.tbd{color:#b3bbb4;font-weight:500;font-style:italic}
+  .bteam .bs{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .bteam.win{background:#f4faf6}
+  .bteam.win .bn{font-weight:800}
+  .bteam.win .bs{color:var(--pitch)}
+  .bmatch .bmeta{font-size:9px;color:var(--muted);padding:4px 9px;background:#fafaf5;text-align:center;letter-spacing:.3px}
+  .bfinal{border:2px solid var(--gold)}
+  .bcol.final-col{justify-content:center}
+
+  .skeleton{height:70px;border-radius:13px;margin-bottom:8px;background:linear-gradient(90deg,#eee 25%,#f6f6f2 50%,#eee 75%);background-size:200% 100%;animation:sk 1.3s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+  .err{background:#fff3f1;color:#c0392b;border-radius:12px;padding:16px;font-size:13px;text-align:center}
+  .err button{margin-top:10px;background:#c0392b;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer}
+  .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:13px}
+  .hidden{display:none!important}
+  footer{text-align:center;font-size:10px;color:var(--muted);padding:22px 14px;line-height:1.7}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="crest"><div class="ball"></div>
+    <h1>世界杯 2026<small>USA · Canada · Mexico</small></h1></div>
+  <div class="meta">
+    <span class="pill">📅 6/11 – 7/19</span>
+    <span class="pill"><b>48</b> 队</span>
+    <span class="pill"><b>104</b> 场</span>
+    <span class="pill" id="liveCount">⚡ 加载中…</span>
+  </div>
+  <div class="tz" id="tzNote"></div>
+</header>
+
+<nav>
+  <button data-tab="matches" class="active">赛程 · 比分</button>
+  <button data-tab="standings">积分榜</button>
+  <button data-tab="bracket">淘汰赛</button>
+</nav>
+
+<main>
+  <section id="tab-matches">
+    <div class="bar"><span id="updatedAt">—</span>
+      <button class="refresh" id="refreshBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新
+      </button></div>
+    <div class="filter-wrap"><div class="filter" id="dayFilter"></div></div>
+    <div id="matchList"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+
+  <section id="tab-standings" class="hidden">
+    <div class="legend"><i></i> 金色标记 = 当前小组前两名（出线区）· 表格可左右滑动</div>
+    <div id="standingsList"><div class="skeleton" style="height:160px"></div></div>
+  </section>
+
+  <section id="tab-bracket" class="hidden">
+    <div class="bracket-hint">淘汰赛对阵图 · 左右滑动查看各轮 · 球队确定后自动填入</div>
+    <div class="bscroll"><div class="bracket" id="bracketBox"><div class="skeleton" style="height:300px;width:600px"></div></div></div>
+  </section>
+</main>
+
+<footer>数据来源：免费开放 World Cup 2026 API（worldcup26.ir）· 比分每 60 秒自动刷新</footer>
+
+<script>
+const API="https://worldcup26.ir";
+const E={games:API+"/get/games",groups:API+"/get/groups",teams:API+"/get/teams",stadiums:API+"/get/stadiums"};
+
+// 场馆 -> UTC 偏移（2026年6-7月：美/加夏令时；墨西哥已取消夏令时固定 UTC-6）
+const STADIUM_UTC={ "1":-6,"2":-6,"3":-6, "4":-5,"5":-5,"6":-5,
+  "7":-4,"8":-4,"9":-4,"10":-4,"11":-4,"12":-4, "13":-7,"14":-7,"15":-7,"16":-7 };
+
+let DATA={games:[],teams:{},stadiums:{},groups:[]};
+let activeDay="today";
+let refreshTimer=null;
+const $=s=>document.querySelector(s);
+const WEEK=["周日","周一","周二","周三","周四","周五","周六"];
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const signed=n=>(+n>0?"+":"")+n;
+
+// 用户本地（自动检测，国内即东八区）
+const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||"";
+function localDayKey(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function todayKey(){return localDayKey(new Date())}
+
+async function fetchJSON(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error(u.split("/").pop()+" "+r.status);return r.json()}
+async function loadAll(){
+  const [g,t,s,gr]=await Promise.all([fetchJSON(E.games),fetchJSON(E.teams),fetchJSON(E.stadiums),fetchJSON(E.groups)]);
+  DATA.teams={};(t.teams||[]).forEach(x=>DATA.teams[x.id]=x);
+  DATA.stadiums={};(s.stadiums||[]).forEach(x=>DATA.stadiums[x.id]=x);
+  DATA.groups=gr.groups||[];
+  DATA.games=(g.games||[]).map(normalize).sort((a,b)=>a.ts-b.ts);
+}
+function normalize(g){
+  const home=DATA.teams[g.home_team_id]||{name_en:"待定",flag:""};
+  const away=DATA.teams[g.away_team_id]||{name_en:"待定",flag:""};
+  const st=DATA.stadiums[g.stadium_id]||{};
+  // local_date 是“场馆当地时间”，按场馆偏移换算成真正的 UTC，再交给浏览器按用户时区显示
+  const off=STADIUM_UTC[g.stadium_id];
+  const [dp,tp="00:00"]=(g.local_date||"").split(" ");
+  const [mm,dd,yyyy]=dp.split("/").map(Number);
+  const [hh,mi]=tp.split(":").map(Number);
+  let dt;
+  if(off!==undefined && yyyy){
+    // 场馆当地 hh:mm 对应的 UTC 毫秒 = Date.UTC(...) - off*3600000
+    const utcMs=Date.UTC(yyyy,(mm||1)-1,dd||1,hh||0,mi||0)-off*3600000;
+    dt=new Date(utcMs);
+  }else{
+    dt=new Date(yyyy||2026,(mm||1)-1,dd||1,hh||0,mi||0);
+  }
+  const finished=String(g.finished).toUpperCase()==="TRUE";
+  const el=String(g.time_elapsed||"").trim();
+  const isMinute=/^\d+\+?\d*$/.test(el)||el.toUpperCase()==="HT";
+  const live=!finished&&isMinute;
+  return {id:g.id,home,away,hs:g.home_score,as:g.away_score,
+    hScorers:cleanScorers(g.home_scorers),aScorers:cleanScorers(g.away_scorers),
+    group:g.group,type:g.type,gameNo:+g.id,
+    hLabel:g.home_team_label||"",aLabel:g.away_team_label||"",
+    stadium:st.fifa_name||st.name_en||"",city:st.city_en||"",
+    dt,ts:dt.getTime(),dayKey:localDayKey(dt),
+    finished,live,elapsed:el};
+}
+function cleanScorers(s){if(!s||s==="null")return [];
+  return s.replace(/[{}]/g,"").split(/”\s*,\s*“|","|,/).map(x=>x.replace(/[“”"]/g,"").trim()).filter(Boolean)}
+function flag(t){return t&&t.flag?`<img src="${t.flag}" alt="" loading="lazy">`:`<span style="width:28px;flex:0 0 auto"></span>`}
+function hhmm(dt){return pad(dt.getHours())+":"+pad(dt.getMinutes())}
+
+/* ---- 赛程 ---- */
+function renderMatches(){
+  const list=$("#matchList");
+  let games=DATA.games;
+  if(activeDay!=="all")games=games.filter(g=>g.dayKey===activeDay);
+  if(!games.length){list.innerHTML=`<p class="empty">这一天没有安排比赛<br>试试切到「全部」看完整赛程</p>`;return}
+  let html="",last="";
+  for(const g of games){if(g.dayKey!==last){last=g.dayKey;html+=dayHeader(g.dt)}html+=matchCard(g)}
+  list.innerHTML=html;
+  list.querySelectorAll(".match").forEach(el=>el.addEventListener("click",()=>el.classList.toggle("open")));
+}
+function dayHeader(dt){return `<div class="day-head"><span class="d">${dt.getMonth()+1}月${dt.getDate()}日</span><span class="w">${WEEK[dt.getDay()]}</span><span class="line"></span></div>`}
+function matchCard(g){
+  const hWin=g.finished&&(+g.hs>+g.as),aWin=g.finished&&(+g.as>+g.hs);
+  let center,badge;
+  if(g.live){center=`<div class="score">${g.hs}<span class="x">:</span>${g.as}</div>`;badge=`<div class="stat live">${g.elapsed.toUpperCase()==="HT"?"中场":g.elapsed+"′"}</div>`}
+  else if(g.finished){center=`<div class="score">${g.hs}<span class="x">:</span>${g.as}</div>`;badge=`<div class="stat fin">完场</div>`}
+  else{center=`<div class="time">${hhmm(g.dt)}</div>`;badge=`<div class="stat soon">未开始</div>`}
+  const scorers=(g.hScorers.length||g.aScorers.length)?`<div class="scorers">
+      ${g.hScorers.map(s=>`<div class="r">⚽ ${esc(s)} <span style="color:#b9b9af">· ${esc(g.home.name_en)}</span></div>`).join("")}
+      ${g.aScorers.map(s=>`<div class="r">⚽ ${esc(s)} <span style="color:#b9b9af">· ${esc(g.away.name_en)}</span></div>`).join("")}
+    </div>`:"";
+  const venue=g.stadium?`${esc(g.city)} · ${esc(g.stadium)}`:"";
+  const grp=g.type==="group"?`小组 ${esc(g.group)}`:esc(roundLabel(g));
+  return `<div class="match"><div class="tag"><span class="grp">${grp}</span><span class="venue">${venue}</span></div>
+    <div class="row">
+      <div class="side home ${hWin?"win":""}">${flag(g.home)}<span class="nm">${esc(g.home.name_en)}</span></div>
+      <div class="center">${center}${badge}</div>
+      <div class="side away ${aWin?"win":""}">${flag(g.away)}<span class="nm">${esc(g.away.name_en)}</span></div>
+    </div>${scorers}</div>`;
+}
+function roundLabel(g){
+  const t=String(g.type||"").toLowerCase();
+  if(t==="r32")return "1/16 决赛";
+  if(t==="r16")return "1/8 决赛";
+  if(t==="qf")return "1/4 决赛";
+  if(t==="sf")return "半决赛";
+  if(t==="third")return "三四名";
+  if(t==="final")return "决赛";
+  return "淘汰赛";
+}
+function renderDayFilter(){
+  const days=[...new Set(DATA.games.map(g=>g.dayKey))].sort();
+  const tk=todayKey();
+  let html=`<button class="chip ${activeDay==="all"?"on":""}" data-day="all">全部</button>`;
+  for(const d of days){const [,m,day]=d.split("-");html+=`<button class="chip ${activeDay===d?"on":""}" data-day="${d}">${d===tk?"今天 ":""}${+m}/${+day}</button>`}
+  const bar=$("#dayFilter");bar.innerHTML=html;
+  bar.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{activeDay=c.dataset.day;renderDayFilter();renderMatches();
+    const on=bar.querySelector(".chip.on");if(on)on.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}));
+  const on=bar.querySelector(".chip.on");if(on)on.scrollIntoView({inline:"center",block:"nearest"});
+}
+
+/* ---- 积分榜 ---- */
+function renderStandings(){
+  const wrap=$("#standingsList");
+  const order=["A","B","C","D","E","F","G","H","I","J","K","L"];
+  const groups=[...DATA.groups].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+  let html="";
+  for(const grp of groups){
+    const rows=[...grp.teams].sort((a,b)=>(+b.pts-+a.pts)||(+b.gd-+a.gd)||(+b.gf-+a.gf));
+    html+=`<div class="group-card"><h3>小组 ${grp.name} <span>GROUP ${grp.name}</span></h3>
+      <div class="tscroll"><table><thead><tr>
+        <th>球队</th><th>赛</th><th>胜</th><th>平</th><th>负</th><th>进</th><th>失</th><th>净</th><th>分</th>
+      </tr></thead><tbody>`;
+    rows.forEach((r,i)=>{const t=DATA.teams[r.team_id]||{name_en:"—",flag:""};
+      html+=`<tr class="${i<2?"qual":""}"><td class="team"><div class="tcell"><span class="pos">${i+1}</span>${flag(t)}<span class="tname">${esc(t.name_en)}</span></div></td>
+        <td>${r.mp}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${signed(r.gd)}</td><td class="pts">${r.pts}</td></tr>`});
+    html+=`</tbody></table></div></div>`;
+  }
+  wrap.innerHTML=html||`<p class="empty">暂无积分数据</p>`;
+}
+
+/* ---- 淘汰赛树状图 ---- */
+function transLabel(s){
+  if(!s)return "待定";
+  return s
+    .replace(/Winner Group ([A-L])/i,"$1组第1")
+    .replace(/Runner-?up Group ([A-L])/i,"$1组第2")
+    .replace(/3rd Group ([A-L/]+)/i,"小组第3")
+    .replace(/Winner Match (\d+)/i,"第$1场胜者")
+    .replace(/Loser Match (\d+)/i,"第$1场负者");
+}
+function renderBracket(){
+  const box=$("#bracketBox");
+  const ko=DATA.games.filter(g=>g.type!=="group").sort((a,b)=>a.gameNo-b.gameNo);
+  if(!ko.length){box.innerHTML=`<p class="empty" style="width:300px">小组赛结束后<br>淘汰赛对阵将自动生成</p>`;return}
+  const cols=[
+    {types:["r32"],title:"1/16 决赛"},
+    {types:["r16"],title:"1/8 决赛"},
+    {types:["qf"], title:"1/4 决赛"},
+    {types:["sf"], title:"半决赛"},
+    {types:["final","third"],title:"决赛 · 三四名",final:true},
+  ];
+  let html="";
+  for(const col of cols){
+    const ms=ko.filter(g=>col.types.includes(g.type));
+    if(!ms.length)continue;
+    html+=`<div class="bcol ${col.final?"final-col":""}"><div class="bcol-title">${col.title}</div>`;
+    for(const g of ms){
+      const decided=g.finished||g.live;
+      const hWin=g.finished&&(+g.hs>+g.as),aWin=g.finished&&(+g.as>+g.hs);
+      const isFinal=g.type==="final";
+      html+=`<div class="bmatch ${isFinal?"bfinal":""}">
+        ${bTeam(g.home,g.hLabel,g.hs,decided,hWin)}
+        ${bTeam(g.away,g.aLabel,g.as,decided,aWin)}
+        <div class="bmeta">${g.finished?"完场":g.live?"🔴 "+(g.elapsed.toUpperCase()==="HT"?"中场":g.elapsed+"′"):mdLabel(g.dt)}</div>
+      </div>`;
+    }
+    html+=`</div>`;
+  }
+  box.innerHTML=html;
+}
+function bTeam(t,label,score,showScore,win){
+  const known=t&&t.flag;
+  const name=known?t.name_en:transLabel(label);
+  return `<div class="bteam ${win?"win":""}">${flag(t)}<span class="bn ${known?"":"tbd"}">${esc(name)}</span>${showScore?`<span class="bs">${score}</span>`:""}</div>`;
+}
+function mdLabel(dt){return `${dt.getMonth()+1}/${dt.getDate()} ${hhmm(dt)}`}
+
+function updateLiveCount(){
+  const live=DATA.games.filter(g=>g.live).length,done=DATA.games.filter(g=>g.finished).length;
+  $("#liveCount").innerHTML=live>0?`🔴 <b>${live}</b> 场进行中`:`✅ 已赛 <b>${done}</b> 场`;
+}
+function setTzNote(){
+  const sample=DATA.games[0];
+  $("#tzNote").textContent=`🕐 所有时间已换算为你的本地时区${TZ?"（"+TZ+"）":""}`;
+}
+
+async function refresh(manual){
+  const btn=$("#refreshBtn");if(manual)btn.classList.add("spin");
+  try{
+    await loadAll();
+    if(activeDay==="today"){const tk=todayKey();activeDay=DATA.games.some(g=>g.dayKey===tk)?tk:"all"}
+    renderDayFilter();renderMatches();renderStandings();renderBracket();updateLiveCount();setTzNote();
+    $("#updatedAt").textContent="更新于 "+new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+    $("#matchList").innerHTML=`<div class="err">数据加载失败，请检查网络后重试<br><small>${esc(e.message)}</small><br><button onclick="refresh(true)">重新加载</button></div>`;
+    $("#liveCount").textContent="⚠️ 连接失败";
+  }finally{if(manual)setTimeout(()=>btn.classList.remove("spin"),600)}
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+  const tab=b.dataset.tab;
+  $("#tab-matches").classList.toggle("hidden",tab!=="matches");
+  $("#tab-standings").classList.toggle("hidden",tab!=="standings");
+  $("#tab-bracket").classList.toggle("hidden",tab!=="bracket");
+  window.scrollTo(0,0);
+}));
+$("#refreshBtn").addEventListener("click",()=>refresh(true));
+function startAuto(){clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!document.hidden)refresh(false)},60000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh(false)});
+refresh(false).then(startAuto);
+</script>
+</body>
+</html>
